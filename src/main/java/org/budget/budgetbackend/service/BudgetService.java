@@ -1,0 +1,135 @@
+package org.budget.budgetbackend.service;
+
+import org.budget.budgetbackend.exception.BudgetNotFoundException;
+import org.budget.budgetbackend.model.Budget;
+import org.budget.budgetbackend.model.Transaction;
+import org.budget.budgetbackend.repository.BudgetRepository;
+import org.budget.budgetbackend.repository.TransactionRepository;
+import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+import java.util.*;
+import java.time.LocalDate;
+
+
+@Service
+public class BudgetService {
+    private final BudgetRepository budgetRepository;
+    private final TransactionRepository transactionRepository;
+
+    public BudgetService(BudgetRepository budgetRepository,
+                         TransactionRepository transactionRepository
+                         ) {
+        this.budgetRepository = budgetRepository;
+        this.transactionRepository = transactionRepository;
+    }
+
+    public Budget createBudget(Budget budget) {
+        return budgetRepository.save(budget);
+    }
+
+    public Budget updateBudget(Long id, Budget updatedBudget) {
+        Budget existingBudget = budgetRepository.findById(id)
+                .orElseThrow(() -> new BudgetNotFoundException("Budget not found with ID: " + id));
+
+        existingBudget.setCategory(updatedBudget.getCategory());
+        existingBudget.setAmount(updatedBudget.getAmount());
+        existingBudget.setPeriod(updatedBudget.getPeriod());
+        existingBudget.setEnabled(updatedBudget.isEnabled());
+
+        return budgetRepository.save(existingBudget);
+    }
+
+    public void deleteBudget(Long id) {
+        if (!budgetRepository.existsById(id)) {
+            throw new BudgetNotFoundException("Budget not found with ID: " + id);
+        }
+
+        budgetRepository.deleteById(id);
+    }
+
+    public List<Budget> getAllBudgets() {
+        return budgetRepository.findAll();
+    }
+
+
+    public Map<String, Object> getBudgetsVsActualSpend(LocalDate startDate, LocalDate endDate) {
+        List<Budget> budgets = budgetRepository.findAll();
+        Map<String, Object> result = new HashMap<>();
+
+        for (Budget budget : budgets) {
+            BigDecimal actualSpend = calculateActualSpend(budget, startDate, endDate);
+            boolean overspent = actualSpend.compareTo(budget.getAmount()) > 0;
+
+            Map<String, Object> budgetInfo = new HashMap<>();
+            budgetInfo.put("actualSpend", actualSpend);
+            budgetInfo.put("budgetAmount", budget.getAmount());
+            budgetInfo.put("overspent", overspent);
+
+            result.put(budget.getCategory().getName(), budgetInfo);
+        }
+
+        return result;
+    }
+
+    private BigDecimal calculateActualSpend(Budget budget, LocalDate startDate, LocalDate endDate) {
+        // Fetch transactions related to the budget that fall within the date range
+        List<Transaction> transactions = transactionRepository.findByBudgetFromAndDateBetween(
+                budget, startDate, endDate);
+
+        // Calculate total spend
+        return transactions.stream()
+                .map(Transaction::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        // Include future recurring transactions
+        //if (budget.isEnabled()) {
+        // logic to calculate future recurring transactions
+        //}
+    }
+
+   public List<Map<String, Object>> getTopSpendingCategories() {
+            List<Map<String, Object>> topSpending = new ArrayList<>();
+
+            // Fetch all transactions
+            List<Transaction> allTransactions = transactionRepository.findAll(); // Renamed variable
+
+            // Create a map to store total spending per category
+       Map<Budget, BigDecimal> spendingMap = new HashMap<>();
+
+       for (Transaction transaction : allTransactions) {
+           Budget budget = transaction.getBudgetFrom();
+           if (budget != null) {
+               spendingMap.put(budget, spendingMap.getOrDefault(budget, BigDecimal.ZERO).add(transaction.getAmount()));
+           }
+       }
+
+       spendingMap.entrySet().stream()
+               .sorted((e1, e2) -> e2.getValue().compareTo(e1.getValue()))
+               .limit(5)
+               .forEach(entry -> {
+                   Map<String, Object> budgetInfo = new HashMap<>();
+                   budgetInfo.put("category", entry.getKey().getCategory()); // or getDescription()
+                   budgetInfo.put("totalSpend", entry.getValue().doubleValue());
+                   topSpending.add(budgetInfo);
+               });
+
+       return topSpending;
+        }
+
+        public Map<String, BigDecimal> getMonthlySpending() {
+            Map<String, BigDecimal> monthlySpending = new HashMap<>();
+
+            // Fetch all transactions
+            List<Transaction> transactions = transactionRepository.findAll();
+
+            for (Transaction transaction : transactions) {
+                String monthYear = transaction.getDate().getYear() + "-" + String.format("%02d", transaction.getDate().getMonthValue());
+                monthlySpending.put(monthYear, monthlySpending.getOrDefault(monthYear, BigDecimal.ZERO).add(transaction.getAmount()));
+            }
+
+            return monthlySpending;
+        }
+
+}
+
