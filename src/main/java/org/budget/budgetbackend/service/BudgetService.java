@@ -8,6 +8,7 @@ import org.budget.budgetbackend.repository.TransactionRepository;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.*;
 import java.time.LocalDate;
 
@@ -61,14 +62,21 @@ public class BudgetService {
             BigDecimal actualSpend = calculateActualSpend(budget, startDate, endDate);
             boolean overspent = actualSpend.compareTo(budget.getAmount()) > 0;
 
+            // Calculate percentage of budget spent
+            BigDecimal percentageSpent = actualSpend
+                    .divide(budget.getAmount(), 2, RoundingMode.HALF_UP)
+                    .multiply(BigDecimal.valueOf(100));
+
             Map<String, Object> budgetInfo = new HashMap<>();
             budgetInfo.put("actualSpend", actualSpend);
             budgetInfo.put("budgetAmount", budget.getAmount());
             budgetInfo.put("overspent", overspent);
+            budgetInfo.put("percentageSpent", percentageSpent);
 
             result.put(budget.getCategory().getName(), budgetInfo);
         }
 
+        //result.put("alerts", alerts);
         return result;
     }
 
@@ -130,6 +138,25 @@ public class BudgetService {
 
             return monthlySpending;
         }
+
+    public List<String> getBudgetAlerts(LocalDate startDate, LocalDate endDate) {
+        List<Budget> budgets = budgetRepository.findAll();
+        List<String> alerts = new ArrayList<>();
+
+        for (Budget budget : budgets) {
+            BigDecimal actualSpend = calculateActualSpend(budget, startDate, endDate);
+            BigDecimal percentageSpent = actualSpend
+                    .divide(budget.getAmount(), 2, RoundingMode.HALF_UP)
+                    .multiply(BigDecimal.valueOf(100));
+
+            if (percentageSpent.compareTo(BigDecimal.valueOf(100)) >= 0) {
+                alerts.add("You have hit or exceeded your budget for " + budget.getCategory().getName());
+            } else if (percentageSpent.compareTo(BigDecimal.valueOf(75)) >= 0) {
+                alerts.add("Warning: You have reached 75% of your budget for " + budget.getCategory().getName());
+            }
+        }
+        return alerts;
+    }
 
 }
 

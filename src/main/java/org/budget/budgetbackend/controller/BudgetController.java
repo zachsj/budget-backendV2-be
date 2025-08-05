@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -67,6 +68,14 @@ public class BudgetController {
         return ResponseEntity.ok(monthlySpending);
     }
 
+    @GetMapping("/alerts")
+    public ResponseEntity<Map<String, List<String>>> getBudgetAlerts(
+            @RequestParam LocalDate startDate, @RequestParam LocalDate endDate) {
+        List<String> alerts = budgetService.getBudgetAlerts(startDate, endDate);
+        Map<String, List<String>> response = new HashMap<>();
+        response.put("alerts", alerts);
+        return ResponseEntity.ok(response);
+    }
 
 
 }
