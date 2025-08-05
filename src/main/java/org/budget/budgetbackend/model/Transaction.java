@@ -28,24 +28,27 @@ public class Transaction {
     private String recurrence; // e.g., "daily", "weekly", "monthly"
 
     @ManyToOne
-    @JoinColumn(name = "account_from_id")
+    @JoinColumn(name = "account_from_id") //foreign key column in db. account_from_id
+    //will store the reference to the Account.
     private Account accountFrom;
 
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(
             name = "transaction_categories",
-            joinColumns = @JoinColumn(name = "transaction_id"),
-            inverseJoinColumns = @JoinColumn(name = "category_id") // rename DB column if needed
+            joinColumns = @JoinColumn(name = "transaction_id"), //transaction_id
+            //column in transaction_categories table will store ID's of Transaction entities.
+            inverseJoinColumns = @JoinColumn(name = "category_id") // category_id column in
+            //transaction_categories table will store ID's of Category entities.
     )
     private List<Category> categories = new ArrayList<>();
 
-    private String transactionType;
+    private String transactionType; // checking, savings
 
-    @ManyToOne
+    @ManyToOne // many recurring items per parent
     @JoinColumn(name = "recurring_parent_id")
     private Transaction recurringParent;
 
-    @ElementCollection
+    @ElementCollection //means does not represent a relationship to another entity.
     private List<String> tags = new ArrayList<>();
 
     public Long getId() {

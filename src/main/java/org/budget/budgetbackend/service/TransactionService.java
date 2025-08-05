@@ -41,7 +41,7 @@ public class TransactionService {
     }
 
     public Transaction addTransaction(Transaction transaction) {
-        // Handle budgetFrom ONLY if not income
+        // Handle budgetFrom ONLY if it's not income
         if (!"INCOME".equalsIgnoreCase(transaction.getTransactionType())) {
             if (transaction.getBudgetFrom() != null && transaction.getBudgetFrom().getId() != null) {
                 /*Category budgetCategory = categoryRepository.findById(transaction.getBudgetFrom().getId())
@@ -54,7 +54,7 @@ public class TransactionService {
                 throw new IllegalArgumentException("budgetFrom is required for non-income transactions");
             }
         } else {
-            transaction.setBudgetFrom(null); // make sure income transactions don't set this
+            transaction.setBudgetFrom(null); // if it's an income trans, don't use BudgetFrom
         }
 
         // Handle categories (optional tags)
@@ -153,10 +153,12 @@ public class TransactionService {
 
             // Handle categories
             if (transaction.getCategories() != null && !transaction.getCategories().isEmpty()) {
-                List<Category> categories = transaction.getCategories().stream()
+                List<Category> categories = transaction.getCategories().stream() //stream
+                        //allows you to work w/collections(lists, sets, maps)
                         .map(cat -> categoryRepository.findById(cat.getId())
                                 .orElseThrow(() -> new IllegalArgumentException("Invalid category ID: " + cat.getId())))
-                        .collect(Collectors.toList());
+                        .collect(Collectors.toList()); //collect method is included in the
+                //Stream interface. Collectors is a utility class in the stream package.
                 existingTransaction.setCategories(categories);
             }
         }
@@ -257,12 +259,15 @@ public class TransactionService {
         List<Transaction> allTransactions = transactionRepository.findAll();
         List<Transaction> filtered = allTransactions.stream()
                 .filter(t -> {
-                    LocalDate date = t.getDate();
+                    LocalDate date = t.getDate(); //date of trans
 
+                    // not null or date is on or after startDate
                     boolean dateMatch = (startDate == null || !date.isBefore(startDate)) &&
-                            (endDate == null || !date.isAfter(endDate));
+                            (endDate == null || !date.isAfter(endDate)); //on or before endDate
 
-                    boolean accountMatch = (accountFrom == null || t.getAccountFrom().getType().equals(accountFrom));
+                    // checks if transaction matches specified account type
+                    boolean accountMatch = (accountFrom == null || t.getAccountFrom().
+                            getType().equals(accountFrom));
 
                     return dateMatch && accountMatch;
                 })
@@ -281,35 +286,43 @@ public class TransactionService {
 
         if (filter.getBudgetFromId() != null) {
             filtered = filtered.stream()
-                    .filter(t -> t.getBudgetFrom() != null && t.getBudgetFrom().getId().equals(filter.getBudgetFromId()))
+                    .filter(t -> t.getBudgetFrom() != null && t.getBudgetFrom()
+                            .getId().equals(filter.getBudgetFromId()))
                     .collect(Collectors.toList());
         }
 
-        // Sort and paginate
+        // Creates a comparator the compares trans using their date. Descending order.
+        // :: method reference, tells Comparator to use getDate method w/o invoking directly.
         filtered.sort(Comparator.comparing(Transaction::getDate).reversed());
 
-        int start = (int) pageable.getOffset();
-        int end = Math.min(start + pageable.getPageSize(), filtered.size());
+        int start = (int) pageable.getOffset(); //retrieves starting index
+        int end = Math.min(start + pageable.getPageSize(), filtered.size()); // Math.min
+        //ensures end index does not exceed size of filtered list.
 
-        List<Transaction> pageContent = (start > filtered.size()) ? Collections.emptyList() : filtered.subList(start, end);
+        //if start > size of filtered return empty list.
+        List<Transaction> pageContent = (start > filtered.size()) ? Collections
+                .emptyList() : filtered.subList(start, end);
         return new PageImpl<>(pageContent, pageable, filtered.size());
 
     }
 
+    // maxDate specifies latest date until which recurring trans should be generated.
     public void generateRecurringTransactionsUntil(LocalDate maxDate) {
         List<Transaction> recurringParents = transactionRepository.findAll().stream()
                 .filter(t -> t.getRecurrence() != null && !"none".equalsIgnoreCase(t.getRecurrence())
-                && t.getRecurringParent() == null)
+                && t.getRecurringParent() == null) //means it's a parent transaction.
                 .toList();
 
-        for (Transaction parent : recurringParents) {
+        // retrieves most recent date associated w/current parent transaction. Avoid duplication.
+        for (Transaction parent : recurringParents) { //iterates over parent transactions
             LocalDate latestGeneratedDate = transactionRepository.findMaxDateByRecurringParent(parent.getId())
-                    .orElse(parent.getDate());
+                    .orElse(parent.getDate()); //if no dates found use parent date
 
+            // calcs next date based on most recent generated and if daily/weekly/monthly.
             LocalDate nextDate = calculateNextDate(latestGeneratedDate, parent.getRecurrence());
 
             while (!nextDate.isAfter(maxDate)) {
-
+                //
                 if (recurringSkipRepository.existsByParentAndDate(parent, nextDate)) {
                     continue; // skip this one
                 }

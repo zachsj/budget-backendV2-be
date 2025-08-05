@@ -60,7 +60,7 @@ public class UserService {
 
         String sessionToken = UUID.randomUUID().toString();
         user.setSessionToken(sessionToken);
-        user.setTokenExpiry(LocalDateTime.now().plusHours(1)); // Token expires in 1 hour
+        user.setTokenExpiry(LocalDateTime.now().plusHours(8)); // Token expires in 8 hours
         userRepository.save(user);
 
         return Optional.of(user);

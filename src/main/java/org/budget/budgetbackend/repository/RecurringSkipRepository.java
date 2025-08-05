@@ -11,7 +11,7 @@ import java.time.LocalDate;
 @Repository
 public interface RecurringSkipRepository extends JpaRepository<RecurringSkip, Long> {
 
-    // ✅ Checks if a specific parent/date pair was skipped
+    //  Checks if a specific parent/date pair was skipped
     boolean existsByParentAndDate(Transaction parent, LocalDate date);
 }
 
