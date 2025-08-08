@@ -20,7 +20,6 @@ public class BudgetController {
 
     public BudgetController(BudgetService budgetService) {
         this.budgetService = budgetService;
-
     }
 
     @PostMapping

@@ -59,6 +59,8 @@ public class BudgetService {
         Map<String, Object> result = new HashMap<>();
 
         for (Budget budget : budgets) {
+            if (!budget.isEnabled()) continue; //skip disabled budgets
+
             BigDecimal actualSpend = calculateActualSpend(budget, startDate, endDate);
             boolean overspent = actualSpend.compareTo(budget.getAmount()) > 0;
 
@@ -81,7 +83,9 @@ public class BudgetService {
     }
 
     private BigDecimal calculateActualSpend(Budget budget, LocalDate startDate, LocalDate endDate) {
-        // Fetch transactions related to the budget that fall within the date range
+        if (!budget.isEnabled()) return BigDecimal.ZERO; // Return 0 if disabled
+
+            // Fetch transactions related to the budget that fall within the date range
         List<Transaction> transactions = transactionRepository.findByBudgetFromAndDateBetween(
                 budget, startDate, endDate);
 
@@ -107,7 +111,7 @@ public class BudgetService {
 
        for (Transaction transaction : allTransactions) {
            Budget budget = transaction.getBudgetFrom();
-           if (budget != null) {
+           if (budget != null && budget.isEnabled()) {
                spendingMap.put(budget, spendingMap.getOrDefault(budget, BigDecimal.ZERO).add(transaction.getAmount()));
            }
        }
@@ -126,14 +130,28 @@ public class BudgetService {
         }
 
         public Map<String, BigDecimal> getMonthlySpending() {
+        //System.out.println("getMonthlySpending() CALLED");
             Map<String, BigDecimal> monthlySpending = new HashMap<>();
 
             // Fetch all transactions
             List<Transaction> transactions = transactionRepository.findAll();
 
             for (Transaction transaction : transactions) {
-                String monthYear = transaction.getDate().getYear() + "-" + String.format("%02d", transaction.getDate().getMonthValue());
-                monthlySpending.put(monthYear, monthlySpending.getOrDefault(monthYear, BigDecimal.ZERO).add(transaction.getAmount()));
+                if (transaction.getTransactionType() == null) continue;
+                if ("INCOME".equalsIgnoreCase(transaction.getTransactionType())) continue;
+
+                Budget budget = transaction.getBudgetFrom();
+                if (budget != null && !budget.isEnabled()) continue; //skip disabled
+
+
+                String monthYear = transaction.getDate().getYear() + "-" + String
+                        .format("%02d", transaction.getDate().getMonthValue());
+                System.out.println("Adding to month " + monthYear + ": " + transaction.getAmount() + " [" + transaction.getTransactionType() + "]");
+
+
+
+                monthlySpending.put(monthYear, monthlySpending.getOrDefault(monthYear, BigDecimal.ZERO)
+                        .add(transaction.getAmount()));
             }
 
             return monthlySpending;
@@ -144,6 +162,8 @@ public class BudgetService {
         List<String> alerts = new ArrayList<>();
 
         for (Budget budget : budgets) {
+            if (!budget.isEnabled()) continue; // skip disabled budgets
+
             BigDecimal actualSpend = calculateActualSpend(budget, startDate, endDate);
             BigDecimal percentageSpent = actualSpend
                     .divide(budget.getAmount(), 2, RoundingMode.HALF_UP)

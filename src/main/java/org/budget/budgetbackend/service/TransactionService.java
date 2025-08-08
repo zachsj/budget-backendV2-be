@@ -306,6 +306,7 @@ public class TransactionService {
 
     }
 
+    // This method generates up to user specified date,
     // maxDate specifies latest date until which recurring trans should be generated.
     public void generateRecurringTransactionsUntil(LocalDate maxDate) {
         List<Transaction> recurringParents = transactionRepository.findAll().stream()
@@ -338,8 +339,8 @@ public class TransactionService {
         }
     }
 
-
-    public void generateRecurringTransactions() {
+    // Generates transactions 2yrs ahead.
+    /*public void generateRecurringTransactions() {
         List<Transaction> recurringParents = transactionRepository.findAll().stream()
                 .filter(t -> t.getRecurrence() != null && !"none".equalsIgnoreCase(t.getRecurrence())
                         && t.getRecurringParent() == null)
@@ -369,7 +370,7 @@ public class TransactionService {
                 nextDate = calculateNextDate(nextDate, parent.getRecurrence());
             }
         }
-    }
+    }*/
 
     //creates a new recurring transaction
     private Transaction createNewTransaction(Transaction transaction, LocalDate nextDate) {
@@ -379,6 +380,8 @@ public class TransactionService {
         newTransaction.setDescription(transaction.getDescription());
         newTransaction.setAccountFrom(transaction.getAccountFrom());
         newTransaction.setBudgetFrom(transaction.getBudgetFrom());
+
+        newTransaction.setTransactionType(transaction.getTransactionType());
 
         // Handle recurrence: Only set if it's not "none"
         if (!"none".equalsIgnoreCase(transaction.getRecurrence())) {
@@ -395,8 +398,6 @@ public class TransactionService {
                     .toList();
             newTransaction.setCategories(newCategories);
         }
-
-
         else {
             newTransaction.setCategories(new ArrayList<>());
         }

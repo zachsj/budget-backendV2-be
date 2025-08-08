@@ -1,9 +1,11 @@
+/*
 package org.budget.budgetbackend.service;
 
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
+*/
 /*public class RecurringTransactionScheduler {
     private final TransactionService transactionService;
     private final ScheduledExecutorService scheduler;
@@ -21,7 +23,8 @@ import java.util.concurrent.TimeUnit;
     public void stopScheduler() {
         scheduler.shutdown();
     }
-} */
+} *//*
+
 
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -40,6 +43,7 @@ public class RecurringTransactionScheduler {
         transactionService.generateRecurringTransactions();
     }
 }
+*/
 
 
 
