@@ -13,6 +13,9 @@ public interface RecurringSkipRepository extends JpaRepository<RecurringSkip, Lo
 
     // Checks if a specific parent/date pair was skipped
     boolean existsByParentAndDate(Transaction parent, LocalDate date);
+
+    void deleteByParent(Transaction parent);
+
 }
 
 

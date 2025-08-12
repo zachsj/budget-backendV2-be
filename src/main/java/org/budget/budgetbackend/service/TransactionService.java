@@ -1,5 +1,6 @@
 package org.budget.budgetbackend.service;
 
+import jakarta.transaction.Transactional;
 import org.budget.budgetbackend.dto.TransactionFilter;
 import org.budget.budgetbackend.exception.TransactionNotFoundException;
 import org.budget.budgetbackend.model.*;
@@ -197,6 +198,7 @@ public class TransactionService {
         }
     }
 
+    @Transactional
     public void deleteTransaction(Long id) {
         // Find the transaction to delete
         Transaction transaction = transactionRepository.findById(id)
@@ -206,24 +208,37 @@ public class TransactionService {
         Account account = transaction.getAccountFrom();
 
         // Normalize the string to avoid case issues (e.g., "income", "INCOME", etc.)
-        String type = transaction.getTransactionType() != null? transaction.getTransactionType().toUpperCase() : "";
+        String type = transaction.getTransactionType() != null ? transaction.getTransactionType().toUpperCase() : "";
 
-        switch (type) {
-            case "EXPENSE":
-                // Revert expense → Add amount back
-                account.setBalance(account.getBalance().add(transaction.getAmount()));
-                break;
-            case "INCOME":
-                // Revert income → Subtract amount
-                account.setBalance(account.getBalance().subtract(transaction.getAmount()));
-                break;
-            default:
-                // Optional: throw if unexpected type
-                throw new IllegalArgumentException("Unsupported transaction type: " + type);
+        LocalDate today = LocalDate.now();
+
+        if (transaction.getRecurringParent() == null) {
+            recurringSkipRepository.deleteByParent(transaction);
         }
 
-        // Save the updated account
-        accountRepository.save(account);
+        if (!transaction.getDate().isAfter(today)) {
+            switch (type) {
+                case "EXPENSE":
+                    // Revert expense → Add amount back
+                    account.setBalance(account.getBalance().add(transaction.getAmount()));
+                    break;
+                case "INCOME":
+                    // Revert income → Subtract amount
+                    account.setBalance(account.getBalance().subtract(transaction.getAmount()));
+                    break;
+                default:
+                    // Optional: throw if unexpected type
+                    throw new IllegalArgumentException("Unsupported transaction type: " + type);
+            }
+
+            // Save the updated account
+            accountRepository.save(account);
+        }
+
+        if (transaction.getRecurringParent() == null) {
+        List<Transaction> children = transactionRepository.findByRecurringParent(transaction);
+            transactionRepository.deleteAll(children);
+        }
 
         // Handle skipping future recurring transactions
         if (transaction.getRecurringParent() != null) {
@@ -235,10 +250,10 @@ public class TransactionService {
             }
         }
 
-        List<Transaction> children = transactionRepository.findByRecurringParent(transaction);
+        /*List<Transaction> children = transactionRepository.findByRecurringParent(transaction);
         if (!children.isEmpty()) {
             transactionRepository.deleteAll(children);
-        }
+        } */
 
         // Delete the transaction
         transactionRepository.delete(transaction);
@@ -325,6 +340,7 @@ public class TransactionService {
             while (!nextDate.isAfter(maxDate)) {
                 //
                 if (recurringSkipRepository.existsByParentAndDate(parent, nextDate)) {
+                    nextDate = calculateNextDate(nextDate, parent.getRecurrence()); //added
                     continue; // skip this one
                 }
 

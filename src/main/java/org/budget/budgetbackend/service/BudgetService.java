@@ -100,11 +100,14 @@ public class BudgetService {
         //}
     }
 
-   public List<Map<String, Object>> getTopSpendingCategories() {
+   public List<Map<String, Object>> getTopSpendingCategories(
+           LocalDate startDate, LocalDate endDate
+   ) {
             List<Map<String, Object>> topSpending = new ArrayList<>();
 
             // Fetch all transactions
-            List<Transaction> allTransactions = transactionRepository.findAll(); // Renamed variable
+            List<Transaction> allTransactions = transactionRepository.
+                    findByDateBetween(startDate, endDate); // Renamed variable
 
             // Create a map to store total spending per category
        Map<Budget, BigDecimal> spendingMap = new HashMap<>();
@@ -112,7 +115,8 @@ public class BudgetService {
        for (Transaction transaction : allTransactions) {
            Budget budget = transaction.getBudgetFrom();
            if (budget != null && budget.isEnabled()) {
-               spendingMap.put(budget, spendingMap.getOrDefault(budget, BigDecimal.ZERO).add(transaction.getAmount()));
+               spendingMap.put(budget, spendingMap.getOrDefault(budget, BigDecimal.ZERO)
+                       .add(transaction.getAmount()));
            }
        }
 
@@ -129,12 +133,12 @@ public class BudgetService {
        return topSpending;
         }
 
-        public Map<String, BigDecimal> getMonthlySpending() {
+        public Map<String, BigDecimal> getMonthlySpending(LocalDate startDate, LocalDate endDate) {
         //System.out.println("getMonthlySpending() CALLED");
             Map<String, BigDecimal> monthlySpending = new HashMap<>();
 
             // Fetch all transactions
-            List<Transaction> transactions = transactionRepository.findAll();
+            List<Transaction> transactions = transactionRepository.findByDateBetween(startDate, endDate);
 
             for (Transaction transaction : transactions) {
                 if (transaction.getTransactionType() == null) continue;

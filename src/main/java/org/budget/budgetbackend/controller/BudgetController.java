@@ -2,6 +2,7 @@ package org.budget.budgetbackend.controller;
 
 import org.budget.budgetbackend.model.Budget;
 import org.budget.budgetbackend.service.BudgetService;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -56,14 +57,20 @@ public class BudgetController {
     }
 
     @GetMapping("/top-spending")
-    public ResponseEntity<List<Map<String, Object>>> getTopSpendingCategories() {
-        List<Map<String, Object>> topSpending = budgetService.getTopSpendingCategories();
+    public ResponseEntity<List<Map<String, Object>>> getTopSpendingCategories(
+            @RequestParam LocalDate startDate,
+            @RequestParam LocalDate endDate
+    ) {
+        List<Map<String, Object>> topSpending = budgetService.getTopSpendingCategories(startDate, endDate);
         return ResponseEntity.ok(topSpending);
     }
 
     @GetMapping("/monthly-spending")
-    public ResponseEntity<Map<String, BigDecimal>> getMonthlySpending() {
-        Map<String, BigDecimal> monthlySpending = budgetService.getMonthlySpending();
+    public ResponseEntity<Map<String, BigDecimal>> getMonthlySpending(
+            @RequestParam LocalDate startDate,
+            @RequestParam LocalDate endDate
+    ) {
+        Map<String, BigDecimal> monthlySpending = budgetService.getMonthlySpending(startDate, endDate);
         return ResponseEntity.ok(monthlySpending);
     }
 
