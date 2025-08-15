@@ -51,6 +51,7 @@ public class Transaction {
     @ElementCollection //means does not represent a relationship to another entity.
     private List<String> tags = new ArrayList<>();
 
+
     public Long getId() {
         return id;
     }
@@ -139,6 +140,7 @@ public class Transaction {
     public void setTags(List<String> tags) {
         this.tags = tags;
     }
+
 }
 
 
